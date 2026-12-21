@@ -1,0 +1,32 @@
+name: Publish BackCaller 1.337 beta
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish.yml', 'BackCaller.apk']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo "d8328a285b7a952df3671430ada3f7a3efb6cb831bf296c47467b96d74497ed6  BackCaller.apk" | sha256sum -c -
+          if ! gh release view v1.337-beta >/dev/null 2>&1; then
+            gh release create v1.337-beta BackCaller.apk --target "$GITHUB_SHA" --latest --title 'The BACK CALLER 1.337 ßeta' --notes 'Android 10+ · FlyingCallBack & InstaCallBack · Offline · Hlasové povely jsou experimentální / Voice commands are experimental. Carrier rates apply.'
+          fi
+          gh release download v1.337-beta -p BackCaller.apk -D "$RUNNER_TEMP"
+          cmp BackCaller.apk "$RUNNER_TEMP/BackCaller.apk"
+      - name: Enable Pages from main if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url || gh api --method POST "repos/$GITHUB_REPOSITORY/pages" -f 'source[branch]=main' -f 'source[path]=/' --jq .html_url
