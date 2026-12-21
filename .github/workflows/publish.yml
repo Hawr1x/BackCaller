@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -25,8 +24,17 @@ jobs:
           fi
           gh release download v1.337-beta -p BackCaller.apk -D "$RUNNER_TEMP"
           cmp BackCaller.apk "$RUNNER_TEMP/BackCaller.apk"
-      - name: Enable Pages from main if needed
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check public pages, QR code and APK without credentials
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url || gh api --method POST "repos/$GITHUB_REPOSITORY/pages" -f 'source[branch]=main' -f 'source[path]=/' --jq .html_url
+          set -eu
+          base=https://hawr1x.github.io/BackCaller
+          for item in index.html en/index.html BackCaller-QR.png; do
+            curl -fsSL --retry 3 "$base/$item" -o "$RUNNER_TEMP/web"
+            cmp "$item" "$RUNNER_TEMP/web"
+          done
+          curl -fsSL --retry 3 "$base/" -o "$RUNNER_TEMP/home"
+          cmp index.html "$RUNNER_TEMP/home"
+          curl -fsSL --retry 3 "$base/en/" -o "$RUNNER_TEMP/en"
+          cmp en/index.html "$RUNNER_TEMP/en"
+          curl -fsSL --retry 3 https://github.com/Hawr1x/BackCaller/releases/latest/download/BackCaller.apk -o "$RUNNER_TEMP/public.apk"
+          cmp BackCaller.apk "$RUNNER_TEMP/public.apk"
